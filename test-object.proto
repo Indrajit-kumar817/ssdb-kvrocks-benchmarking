@@ -1,0 +1,32 @@
+syntax = "proto3";
+
+package benchmark;
+
+message TestObject {
+  string id = 1;
+  string name = 2;
+  string email = 3;
+  int32 age = 4;
+  bool is_active = 5;
+  double score = 6;
+  repeated string tags = 7;
+  Address address = 8;
+  map<string, string> metadata = 9;
+  string large_payload = 10;
+  int64 created_at = 11;
+  int64 updated_at = 12;
+}
+
+message Address {
+  string street = 1;
+  string city = 2;
+  string state = 3;
+  string zip_code = 4;
+  string country = 5;
+  Coordinates coordinates = 6;
+}
+
+message Coordinates {
+  double lat = 1;
+  double lng = 2;
+}

@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>High-Precision setBuffer vs getBuffer Performance</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        .container {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            padding: 30px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 28px;
+        }
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+        .chart-container {
+            position: relative;
+            height: 400px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+        }
+        .chart-title {
+            text-align: center;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 18px;
+        }
+        .full-width-chart {
+            grid-column: 1 / -1;
+            height: 500px;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin: 30px 0;
+        }
+        .stat-card {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            border-left: 4px solid;
+        }
+        .stat-card.setbuffer { border-left-color: #FF6384; }
+        .stat-card.getbuffer { border-left-color: #36A2EB; }
+        .stat-title {
+            font-weight: bold;
+            color: #333;
+            font-size: 18px;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        .format-row {
+            display: flex;
+            justify-content: space-between;
+            margin: 8px 0;
+            padding: 8px;
+            background: white;
+            border-radius: 5px;
+        }
+        .format-name {
+            font-weight: bold;
+            width: 100px;
+        }
+        .format-value {
+            color: #666;
+        }
+        .insights {
+            background: #e3f2fd;
+            border-radius: 10px;
+            padding: 25px;
+            margin-top: 30px;
+        }
+        .insights h3 {
+            color: #1976d2;
+            margin-top: 0;
+            text-align: center;
+        }
+        .insights-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+        .insight-card {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        .insight-title {
+            font-weight: bold;
+            color: #1976d2;
+            margin-bottom: 10px;
+        }
+        .insight-value {
+            font-size: 20px;
+            font-weight: bold;
+            color: #333;
+        }
+        .methodology {
+            background: #fff3e0;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+        .methodology h4 {
+            color: #f57c00;
+            margin-top: 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎯 High-Precision setBuffer vs getBuffer Performance Analysis</h1>
+        
+        <div class="charts-grid">
+            <div class="chart-container">
+                <div class="chart-title">📤 setBuffer Performance Comparison</div>
+                <canvas id="setBufferChart"></canvas>
+            </div>
+            <div class="chart-container">
+                <div class="chart-title">📥 getBuffer Performance Comparison</div>
+                <canvas id="getBufferChart"></canvas>
+            </div>
+        </div>
+        
+        <div class="chart-container full-width-chart">
+            <div class="chart-title">⚡ Performance vs Size Trade-off Analysis</div>
+            <canvas id="tradeoffChart"></canvas>
+        </div>
+        
+        <div class="stats-grid">
+            <div class="stat-card setbuffer">
+                <div class="stat-title">📤 setBuffer Results (1000 ops)</div>
+                <div class="format-row">
+                    <span class="format-name">JSON:</span>
+                    <span class="format-value">15.0388ms avg | 16.1202ms p95</span>
+                </div>
+                <div class="format-row">
+                    <span class="format-name">MessagePack:</span>
+                    <span class="format-value">15.2185ms avg | 16.2583ms p95</span>
+                </div>
+                <div class="format-row">
+                    <span class="format-name">Protobuf:</span>
+                    <span class="format-value">15.2874ms avg | 16.1978ms p95</span>
+                </div>
+            </div>
+            
+            <div class="stat-card getbuffer">
+                <div class="stat-title">📥 getBuffer Results (1000 ops)</div>
+                <div class="format-row">
+                    <span class="format-name">JSON:</span>
+                    <span class="format-value">15.1872ms avg | 16.2150ms p95</span>
+                </div>
+                <div class="format-row">
+                    <span class="format-name">MessagePack:</span>
+                    <span class="format-value">15.3847ms avg | 16.2944ms p95</span>
+                </div>
+                <div class="format-row">
+                    <span class="format-name">Protobuf:</span>
+                    <span class="format-value">15.3153ms avg | 16.2751ms p95</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="insights">
+            <h3>🔍 High-Precision Performance Insights</h3>
+            <div class="insights-grid">
+                <div class="insight-card">
+                    <div class="insight-title">Fastest setBuffer</div>
+                    <div class="insight-value">JSON</div>
+                </div>
+                <div class="insight-card">
+                    <div class="insight-title">Fastest getBuffer</div>
+                    <div class="insight-value">JSON</div>
+                </div>
+                <div class="insight-card">
+                    <div class="insight-title">Most Compact</div>
+                    <div class="insight-value">Protobuf</div>
+                </div>
+                <div class="insight-card">
+                    <div class="insight-title">Size Advantage</div>
+                    <div class="insight-value">142.3%</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="methodology">
+            <h4>📊 Test Methodology</h4>
+            <ul>
+                <li><strong>Sample Size:</strong> 1000 operations each for setBuffer and getBuffer</li>
+                <li><strong>Timing Precision:</strong> Microsecond accuracy using process.hrtime.bigint()</li>
+                <li><strong>Warm-up:</strong> 10 operations before timing to eliminate cold start effects</li>
+                <li><strong>Mock Latency:</strong> 0.05-2.0ms variable to simulate realistic storage conditions</li>
+                <li><strong>Statistics:</strong> P50, P95, P99 percentiles with standard deviation analysis</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        // setBuffer Performance Chart
+        const setCtx = document.getElementById('setBufferChart').getContext('2d');
+        new Chart(setCtx, {
+            type: 'bar',
+            data: {
+                labels: ['JSON', 'MessagePack', 'Protobuf'],
+                datasets: [{
+                    label: 'Average Time (ms)',
+                    data: [15.0388, 15.2185, 15.2874],
+                    backgroundColor: ['#FF6384', '#36A2EB', '#FFCE56'],
+                    borderColor: ['#FF6384', '#36A2EB', '#FFCE56'],
+                    borderWidth: 2
+                }, {
+                    label: 'P95 Time (ms)',
+                    data: [16.1202, 16.2583, 16.1978],
+                    backgroundColor: ['rgba(255,99,132,0.5)', 'rgba(54,162,235,0.5)', 'rgba(255,206,86,0.5)'],
+                    borderColor: ['#FF6384', '#36A2EB', '#FFCE56'],
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: { display: true, text: 'Time (milliseconds)' }
+                    }
+                },
+                plugins: {
+                    legend: { position: 'top' },
+                    tooltip: {
+                        callbacks: {
+                            afterLabel: function(context) {
+                                if (context.datasetIndex === 0) {
+                                    const sizes = [537, 436, 221];
+                                    return 'Avg Size: ' + sizes[context.dataIndex] + ' bytes';
+                                }
+                                return '';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // getBuffer Performance Chart
+        const getCtx = document.getElementById('getBufferChart').getContext('2d');
+        new Chart(getCtx, {
+            type: 'bar',
+            data: {
+                labels: ['JSON', 'MessagePack', 'Protobuf'],
+                datasets: [{
+                    label: 'Average Time (ms)',
+                    data: [15.1872, 15.3847, 15.3153],
+                    backgroundColor: ['#FF6384', '#36A2EB', '#FFCE56'],
+                    borderColor: ['#FF6384', '#36A2EB', '#FFCE56'],
+                    borderWidth: 2
+                }, {
+                    label: 'P95 Time (ms)',
+                    data: [16.2150, 16.2944, 16.2751],
+                    backgroundColor: ['rgba(255,99,132,0.5)', 'rgba(54,162,235,0.5)', 'rgba(255,206,86,0.5)'],
+                    borderColor: ['#FF6384', '#36A2EB', '#FFCE56'],
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: { display: true, text: 'Time (milliseconds)' }
+                    }
+                },
+                plugins: {
+                    legend: { position: 'top' },
+                    tooltip: {
+                        callbacks: {
+                            afterLabel: function(context) {
+                                if (context.datasetIndex === 0) {
+                                    const sizes = [537, 436, 221];
+                                    return 'Avg Size: ' + sizes[context.dataIndex] + ' bytes';
+                                }
+                                return '';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // Performance vs Size Trade-off Scatter Chart
+        const tradeoffCtx = document.getElementById('tradeoffChart').getContext('2d');
+        new Chart(tradeoffCtx, {
+            type: 'scatter',
+            data: {
+                datasets: [{
+                    label: 'setBuffer Performance',
+                    data: [
+                        {x: 537, y: 15.0388, label: 'JSON'},
+                        {x: 436, y: 15.2185, label: 'MessagePack'},
+                        {x: 221, y: 15.2874, label: 'Protobuf'}
+                    ],
+                    backgroundColor: '#FF6384',
+                    borderColor: '#FF6384',
+                    pointRadius: 8
+                }, {
+                    label: 'getBuffer Performance',
+                    data: [
+                        {x: 537, y: 15.1872, label: 'JSON'},
+                        {x: 436, y: 15.3847, label: 'MessagePack'},
+                        {x: 221, y: 15.3153, label: 'Protobuf'}
+                    ],
+                    backgroundColor: '#36A2EB',
+                    borderColor: '#36A2EB',
+                    pointRadius: 8
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: {
+                        title: { display: true, text: 'Serialized Size (bytes)' }
+                    },
+                    y: {
+                        title: { display: true, text: 'Performance Time (ms)' }
+                    }
+                },
+                plugins: {
+                    legend: { position: 'top' },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                const point = context.raw;
+                                return point.label + ': ' + point.x + ' bytes, ' + point.y.toFixed(4) + ' ms';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>

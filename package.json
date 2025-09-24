@@ -1,0 +1,26 @@
+{
+  "name": "ssdb-serialization-benchmark",
+  "version": "1.0.0",
+  "description": "Benchmark for comparing JSON, MessagePack, and Protobuf serialization with SSDB",
+  "main": "benchmark.js",
+  "scripts": {
+    "benchmark": "node benchmark.js",
+    "install-deps": "npm install"
+  },
+  "dependencies": {
+    "@msgpack/msgpack": "^3.1.2",
+    "protobufjs": "^7.2.5",
+    "ssdb": "^0.0.6",
+    "ssdb-node": "^5.1.0"
+  },
+  "keywords": [
+    "ssdb",
+    "benchmark",
+    "serialization",
+    "messagepack",
+    "protobuf",
+    "performance"
+  ],
+  "author": "",
+  "license": "MIT"
+}
